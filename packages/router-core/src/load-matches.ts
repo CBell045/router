@@ -457,7 +457,13 @@ const executeBeforeLoad = (
     ...match.__routeContext,
   }
   const { search, params, cause } = match
-  const preload = resolvePreload(inner, matchId)
+  // The `preload` argument and the `'preload'` cause passed to `beforeLoad`
+  // reflect the navigation intent (i.e. whether this load was triggered by a
+  // preload such as `defaultPreload: 'intent'`). This is independent of whether
+  // this particular match is already active/cached, so that shared matches like
+  // the root route report `preload: true` / `cause: 'preload'` during a preload
+  // instead of leaking the underlying `'enter'`/`'stay'` cause.
+  const preload = !!inner.preload
   const beforeLoadFnContext: BeforeLoadContextOptions<
     any,
     any,
@@ -617,7 +623,10 @@ const getLoaderContext = (
 
   const context = buildMatchContext(inner, index)
 
-  const preload = resolvePreload(inner, matchId)
+  // Like `beforeLoad`, the `preload` argument and the `'preload'` cause passed
+  // to the loader reflect the navigation intent rather than whether this
+  // particular match is already active/cached.
+  const preload = !!inner.preload
 
   return {
     params,
