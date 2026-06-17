@@ -5171,6 +5171,11 @@ describe('Link', () => {
       expectedPreload: boolean
       testIdToHover: string
     }) {
+      // When a load is triggered by a preload (e.g. `defaultPreload: 'intent'`),
+      // the `preload` arg and `'preload'` cause should be reported even for
+      // matches that are already active (such as the shared `posts` parent),
+      // not just the leaf route being navigated to.
+      const expectedCause = expectedPreload ? 'preload' : 'stay'
       const rootRoute = createRootRoute({
         component: () => {
           return (
@@ -5261,7 +5266,10 @@ describe('Link', () => {
       const link = await screen.findByTestId(testIdToHover)
       fireEvent.mouseOver(link)
 
-      const expected = expect.objectContaining({ preload: expectedPreload })
+      const expected = expect.objectContaining({
+        preload: expectedPreload,
+        cause: expectedCause,
+      })
       await waitFor(() =>
         expect(postsBeforeLoadFn).toHaveBeenCalledWith(expected),
       )
@@ -5276,14 +5284,14 @@ describe('Link', () => {
       await runTest({ expectedPreload: true, testIdToHover: 'link-1' })
     })
 
-    test('`false` when on `/posts/id1` and hovering `/posts/id1`', async () => {
+    test('`true` when on `/posts/id1` and hovering `/posts/id1`', async () => {
       window.history.replaceState(null, 'root', '/posts/id1')
-      await runTest({ expectedPreload: false, testIdToHover: 'link-1' })
+      await runTest({ expectedPreload: true, testIdToHover: 'link-1' })
     })
 
     test('`true` when on `/posts/id1` and hovering `/posts/id2`', async () => {
       window.history.replaceState(null, 'root', '/posts/id1')
-      await runTest({ expectedPreload: false, testIdToHover: 'link-2' })
+      await runTest({ expectedPreload: true, testIdToHover: 'link-2' })
     })
   })
 })
